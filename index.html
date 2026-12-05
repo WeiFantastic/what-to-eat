@@ -21,7 +21,7 @@
     --chip:#33241D;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
+  html,body{margin:0;padding:0;width:100%;max-width:100%;overflow-x:hidden}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
     background:
@@ -36,14 +36,15 @@
   .float span{position:absolute;font-size:26px;opacity:.16;filter:blur(.3px);animation:drift linear infinite}
   @keyframes drift{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-28px) rotate(18deg)}100%{transform:translateY(0) rotate(0)}}
 
-  .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:26px 18px 60px}
+  .wrap{position:relative;z-index:1;width:100%;max-width:760px;margin:0 auto;padding:26px 18px 60px;overflow:hidden}
 
   header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
   .logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:25px;
     background:linear-gradient(135deg,var(--primary2),var(--primary));box-shadow:0 8px 20px -6px var(--primary);}
-  .brand h1{font-size:21px;margin:0;letter-spacing:.5px;font-weight:800}
-  .brand p{margin:2px 0 0;font-size:12px;color:var(--soft)}
-  .head-actions{margin-left:auto;display:flex;gap:8px}
+  .brand{min-width:0;flex:1}
+  .brand h1{font-size:21px;margin:0;letter-spacing:.5px;font-weight:800;white-space:nowrap}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .head-actions{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
   .icon-btn{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--card);
     color:var(--ink);font-size:18px;cursor:pointer;display:grid;place-items:center;transition:.2s;box-shadow:0 4px 12px rgba(0,0,0,.04)}
   .icon-btn:hover{transform:translateY(-2px);border-color:var(--primary)}
@@ -157,13 +158,22 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   @media(max-width:480px){
-    .wrap{padding:18px 12px 50px}
+    .wrap{padding:18px 10px 50px}
+    header{gap:8px}
+    .logo{width:42px;height:42px;font-size:22px;flex-shrink:0}
+    .brand h1{font-size:19px}
+    .brand p{font-size:11px}
+    .icon-btn{width:38px;height:38px;font-size:16px}
     .dish-emoji{font-size:74px}
     .dish-name{font-size:26px}
-    .flabel{flex-basis:100%;padding-top:0}
-    .filters{padding:16px 16px 4px}
-    .stage{margin:4px 14px 0;padding:26px 14px}
-    .actions{padding:18px 14px 8px}
+    .frow{flex-wrap:wrap}
+    .flabel{flex-basis:100%;padding-top:0;width:100%}
+    .chips{width:100%}
+    .filters{padding:16px 14px 4px}
+    .stage{margin:4px 12px 0;padding:26px 12px}
+    .actions{padding:18px 12px 8px}
+    .recent{padding:8px 14px 20px}
+    .chip{padding:6px 11px;font-size:12px}
   }
 </style>
 </head>
@@ -263,7 +273,7 @@
 
 <script>
 /* ============ 餐品数据：[名称, emoji, 分类, 标签, 时段] ============ */
-const RAW = [
+var RAW = [
 ["红烧肉","🥘","家常热菜","肉,重口","午,晚"],["糖醋排骨","🍖","家常热菜","肉","午,晚"],["可乐鸡翅","🍗","家常热菜","肉","午,晚"],
 ["鱼香肉丝","🥢","家常热菜","肉,重口","午,晚"],["宫保鸡丁","🍗","家常热菜","肉,辣","午,晚"],["麻婆豆腐","🌶️","家常热菜","辣,重口","午,晚"],
 ["番茄炒蛋","🍅","家常热菜","素,清淡","早,午,晚"],["酸辣土豆丝","🥔","家常热菜","素,辣","午,晚"],["青椒肉丝","🫑","家常热菜","肉","午,晚"],
@@ -314,48 +324,54 @@ const RAW = [
 ["绿豆汤","🍮","甜品饮品","甜,清淡","下午茶"],["水果捞","🍉","甜品饮品","甜,清淡","下午茶"],["银耳莲子汤","🍮","甜品饮品","甜,清淡","下午茶,晚"]
 ];
 
-const DISHES = RAW.map(r=>({n:r[0],e:r[1],c:r[2],t:r[3].split(','),m:r[4].split(',')}));
+
+var DISHES = RAW.map(function(r){ return {n:r[0], e:r[1], c:r[2], t:r[3].split(','), m:r[4].split(',')}; });
 
 /* ============ 状态与存储 ============ */
-const LS = {
-  get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var LS = {
+  get: function(k, d){
+    try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }
+    catch(e){ return d; }
+  },
+  set: function(k, v){
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){}
+  }
 };
-let custom = LS.get('eat_custom',[]);        // 自定义菜
-let history = LS.get('eat_history',[]);      // 最近决定 [{n,e,t}]
-let theme = LS.get('eat_theme','light');
-let selectedMeal = autoMeal();
-let selectedTastes = new Set();
-let current = null;      // 当前定格菜品
-let pool = [];           // 当前抽签池
-let rolling = false;
-let angryCount = 0;
+var custom = LS.get('eat_custom', []);
+var recentData = LS.get('eat_history', []);
+var theme = LS.get('eat_theme', 'light');
+var selectedMeal = autoMeal();
+var selectedTastes = [];
+var current = null;
+var pool = [];
+var rolling = false;
+var angryCount = 0;
 
 function autoMeal(){
-  const h = new Date().getHours();
-  if(h>=5&&h<10) return '早';
-  if(h>=10&&h<14) return '午';
-  if(h>=14&&h<17) return '下午茶';
-  if(h>=17&&h<21) return '晚';
+  var h = new Date().getHours();
+  if(h>=5 && h<10) return '早';
+  if(h>=10 && h<14) return '午';
+  if(h>=14 && h<17) return '下午茶';
+  if(h>=17 && h<21) return '晚';
   return '夜';
 }
-const MEALS = ['全部','早','午','下午茶','晚','夜'];
-const TASTES = [['🌶️','辣'],['🥬','素'],['🍖','肉'],['🍚','碳水'],['🥣','汤'],['🍰','甜'],['✨','清淡']];
+var MEALS = ['全部','早','午','下午茶','晚','夜'];
+var TASTES = [['🌶️','辣'],['🥬','素'],['🍖','肉'],['🍚','碳水'],['🥣','汤'],['🍰','甜'],['✨','清淡']];
 
 /* ============ DOM ============ */
-const $ = id=>document.getElementById(id);
-const dishEmoji=$('dishEmoji'), dishName=$('dishName'), dishMeta=$('dishMeta'), dishSub=$('dishSub'),
-      stage=$('stage'), rollBtn=$('rollBtn'), swapBtn=$('swapBtn'), doneBtn=$('doneBtn');
+var $ = function(id){ return document.getElementById(id); };
+var dishEmoji=$('dishEmoji'), dishName=$('dishName'), dishMeta=$('dishMeta'), dishSub=$('dishSub'),
+    stage=$('stage'), rollBtn=$('rollBtn'), swapBtn=$('swapBtn'), doneBtn=$('doneBtn');
 
 /* 背景漂浮 emoji */
 (function(){
-  const emos=['🍜','🍚','🥟','🍗','🌶️','🍰','🧋','🍢','🥘','🍕'];
-  const box=$('float');
-  for(let i=0;i<16;i++){
-    const s=document.createElement('span');
+  var emos=['🍜','🍚','🥟','🍗','🌶️','🍰','🧋','🍢','🥘','🍕'];
+  var box=$('float');
+  for(var i=0;i<16;i++){
+    var s=document.createElement('span');
     s.textContent=emos[i%emos.length];
-    s.style.left=Math.random()*100+'%';
-    s.style.top=Math.random()*100+'%';
+    s.style.left=(Math.random()*100)+'%';
+    s.style.top=(Math.random()*100)+'%';
     s.style.animationDuration=(7+Math.random()*8)+'s';
     s.style.animationDelay=(-Math.random()*8)+'s';
     s.style.fontSize=(18+Math.random()*20)+'px';
@@ -363,31 +379,75 @@ const dishEmoji=$('dishEmoji'), dishName=$('dishName'), dishMeta=$('dishMeta'), 
   }
 })();
 
+/* 工具：数组 indexOf 兼容 */
+function indexOfArr(arr, v){
+  for(var i=0;i<arr.length;i++){ if(arr[i]===v) return i; }
+  return -1;
+}
+function inArray(arr, v){ return indexOfArr(arr, v) >= 0; }
+
 /* 渲染筛选 chips */
 function renderChips(){
-  $('mealChips').innerHTML = MEALS.map(m=>`<div class="chip ${m===selectedMeal?'on':''}" data-meal="${m}">${m==='全部'?'🌈 全部':m}</div>`).join('');
-  $('tasteChips').innerHTML = TASTES.map(([e,t])=>`<div class="chip ${selectedTastes.has(t)?'on':''}" data-taste="${t}">${e} ${t}</div>`).join('');
-  document.querySelectorAll('[data-meal]').forEach(el=>el.onclick=()=>{selectedMeal=el.dataset.meal;renderChips()});
-  document.querySelectorAll('[data-taste]').forEach(el=>el.onclick=()=>{
-    const t=el.dataset.taste; selectedTastes.has(t)?selectedTastes.delete(t):selectedTastes.add(t); renderChips();
-  });
+  var mealHtml='';
+  for(var i=0;i<MEALS.length;i++){
+    var m=MEALS[i];
+    var label = m==='全部' ? '🌈 全部' : m;
+    mealHtml += '<div class="chip '+(m===selectedMeal?'on':'')+'" data-meal="'+m+'">'+label+'</div>';
+  }
+  $('mealChips').innerHTML = mealHtml;
+  var tasteHtml='';
+  for(var j=0;j<TASTES.length;j++){
+    var e=TASTES[j][0], t=TASTES[j][1];
+    tasteHtml += '<div class="chip '+(inArray(selectedTastes,t)?'on':'')+'" data-taste="'+t+'">'+e+' '+t+'</div>';
+  }
+  $('tasteChips').innerHTML = tasteHtml;
+  bindChips('[data-meal]', 'meal');
+  bindChips('[data-taste]', 'taste');
+}
+function bindChips(sel, type){
+  var els = document.querySelectorAll(sel);
+  for(var i=0;i<els.length;i++){
+    (function(el){
+      el.onclick = function(){
+        if(type==='meal'){
+          selectedMeal = el.getAttribute('data-meal');
+        } else {
+          var t = el.getAttribute('data-taste');
+          var idx = indexOfArr(selectedTastes, t);
+          if(idx>=0) selectedTastes.splice(idx,1);
+          else selectedTastes.push(t);
+        }
+        renderChips();
+      };
+    })(els[i]);
+  }
 }
 
 /* 构建抽签池 + 过滤 */
 function buildPool(){
-  let all = DISHES.concat(custom);
-  const recentNames = new Set(history.map(h=>h.n));
-  let p = all.filter(d=>{
-    const mealOk = selectedMeal==='全部' || d.m.includes(selectedMeal);
-    const tasteOk = selectedTastes.size===0 || [...selectedTastes].some(t=>d.t.includes(t));
-    return mealOk && tasteOk;
-  });
-  // 避开最近，但至少保留 4 道
-  const fresh = p.filter(d=>!recentNames.has(d.n));
+  var all = DISHES.concat(custom);
+  var recentNames = [];
+  for(var i=0;i<recentData.length;i++){ recentNames.push(recentData[i].n); }
+  var p = [];
+  for(var k=0;k<all.length;k++){
+    var d = all[k];
+    var mealOk = selectedMeal==='全部' || inArray(d.m, selectedMeal);
+    var tasteOk = selectedTastes.length===0;
+    if(!tasteOk){
+      for(var t=0;t<selectedTastes.length;t++){
+        if(inArray(d.t, selectedTastes[t])){ tasteOk=true; break; }
+      }
+    }
+    if(mealOk && tasteOk) p.push(d);
+  }
+  var fresh = [];
+  for(var f=0;f<p.length;f++){ if(indexOfArr(recentNames,p[f].n)<0) fresh.push(p[f]); }
   if(fresh.length>=4) p=fresh;
-  // 放宽：先去口味
-  if(p.length===0) p = all.filter(d=>selectedMeal==='全部'||d.m.includes(selectedMeal));
-  if(p.length===0) p = all;
+  if(p.length===0){
+    p=[];
+    for(var a=0;a<all.length;a++){ if(selectedMeal==='全部'||inArray(all[a].m,selectedMeal)) p.push(all[a]); }
+  }
+  if(p.length===0) p=all;
   return p;
 }
 
@@ -398,21 +458,20 @@ function roll(){
   angryCount++;
   if(angryCount>0 && angryCount%5===0) toast('😤 纠结 5 次了！听天由命吧——命运模式已锁定一题');
   pool=buildPool();
-  const target = pool[Math.floor(Math.random()*pool.length)];
+  var target = pool[Math.floor(Math.random()*pool.length)];
   rollBtn.disabled=true; rollBtn.textContent='🎲 正在命运抉择…';
   swapBtn.disabled=true; doneBtn.disabled=true;
-  stage.classList.add('rolling'); stage.classList.remove('pop');
-  dishName.classList.remove('placeholder');
-
-  const frames=20; let i=0;
+  stage.className='stage rolling';
+  dishName.className='dish-name';
+  var frames=20, i=0;
   function step(){
-    const d = pool[Math.floor(Math.random()*pool.length)];
+    var d = pool[Math.floor(Math.random()*pool.length)];
     dishEmoji.textContent=d.e; dishName.textContent=d.n;
-    dishMeta.innerHTML=`<span class="tag">${d.c}</span>`;
+    dishMeta.innerHTML='<span class="tag">'+d.c+'</span>';
     dishSub.textContent='正在抽签…';
     i++;
     if(i<frames){
-      const delay = 45 + Math.pow(i/frames,2.6)*360;
+      var delay = 45 + Math.pow(i/frames,2.6)*360;
       setTimeout(step,delay);
     }else{
       settle(target);
@@ -423,38 +482,44 @@ function roll(){
 
 function settle(d){
   current=d;
-  stage.classList.remove('rolling');
+  stage.className='stage';
   dishEmoji.textContent=d.e; dishName.textContent=d.n;
-  dishMeta.innerHTML = `<span class="tag hot">${d.c}</span>` + d.t.map(t=>`<span class="tag">${t}</span>`).join('');
-  const subs=['就吃这个，别再纠结啦！','命中注定，开心去吃～','命运已替你决定 🍽️','听天由命，冲！','就它了，好吃不怕晚'];
+  var metaHtml='<span class="tag hot">'+d.c+'</span>';
+  for(var i=0;i<d.t.length;i++){ metaHtml+='<span class="tag">'+d.t[i]+'</span>'; }
+  dishMeta.innerHTML=metaHtml;
+  var subs=['就吃这个，别再纠结啦！','命中注定，开心去吃～','命运已替你决定 🍽️','听天由命，冲！','就它了，好吃不怕晚'];
   dishSub.textContent = subs[Math.floor(Math.random()*subs.length)];
-  void stage.offsetWidth; stage.classList.add('pop');
+  void stage.offsetWidth;
+  stage.className='stage pop';
   rollBtn.disabled=false; rollBtn.textContent='🎲 今天吃什么';
   swapBtn.disabled=false; doneBtn.disabled=false;
   rolling=false;
 }
 
 /* 就这个了 → 庆祝 */
-const PRAISE=['别再纠结啦，开心去吃吧～','好眼光！这道绝对不踩雷','决定了就别反悔，冲！','吃的快乐，从这一口开始','今天也要好好吃饭呀'];
+var PRAISE=['别再纠结啦，开心去吃吧～','好眼光！这道绝对不踩雷','决定了就别反悔，冲！','吃的快乐，从这一口开始','今天也要好好吃饭呀'];
 function done(){
   if(!current) return;
-  history.unshift({n:current.n,e:current.e,t:Date.now()});
-  history=history.slice(0,12);
-  LS.set('eat_history',history);
+  recentData.unshift({n:current.n,e:current.e,t:Date.now()});
+  if(recentData.length>12) recentData.length=12;
+  LS.set('eat_history',recentData);
   renderHistory();
   $('celeEmoji').textContent=current.e;
   $('celeName').textContent=current.n;
   $('celeMsg').textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)];
-  $('celebrate').classList.add('show');
+  $('celebrate').className='celebrate show';
   fireConfetti();
   angryCount=0;
 }
 
 /* 历史 */
 function renderHistory(){
-  const box=$('recentList');
-  if(!history.length){box.innerHTML='<span class="recent-empty">还没有记录，抽一个试试吧～</span>';return}
-  box.innerHTML=history.slice(0,8).map(h=>`<div class="recent-item"><span>${h.e}</span>${h.n}</div>`).join('');
+  var box=$('recentList');
+  if(!recentData.length){box.innerHTML='<span class="recent-empty">还没有记录，抽一个试试吧～</span>';return}
+  var html='';
+  var lim = recentData.length<8?recentData.length:8;
+  for(var i=0;i<lim;i++){ html+='<div class="recent-item"><span>'+recentData[i].e+'</span>'+recentData[i].n+'</div>'; }
+  box.innerHTML=html;
 }
 
 /* 主题 */
@@ -464,86 +529,150 @@ function applyTheme(){
 }
 
 /* Toast */
-let toastTimer;
+var toastTimer;
 function toast(msg){
-  const t=$('toast'); t.textContent=msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+  var t=$('toast'); t.textContent=msg; t.className='toast show';
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.className='toast';},2200);
 }
 
 /* ============ 餐品库抽屉 ============ */
-let libCat='全部';
-function openDrawer(){ $('overlay').classList.add('show'); $('drawer').classList.add('show'); }
-function closeDrawer(){ $('overlay').classList.remove('show'); $('drawer').classList.remove('show'); }
+var libCat='全部';
+function openDrawer(){ $('overlay').className='overlay show'; $('drawer').className='drawer show'; }
+function closeDrawer(){ $('overlay').className='overlay'; $('drawer').className='drawer'; }
 function renderLib(){
-  const cats=['全部','我的'].concat([...new Set(DISHES.map(d=>d.c))]);
-  $('libTabs').innerHTML=cats.map(c=>`<div class="chip ${c===libCat?'on':''}" data-cat="${c}">${c}</div>`).join('');
-  document.querySelectorAll('[data-cat]').forEach(el=>el.onclick=()=>{libCat=el.dataset.cat;renderLib()});
-  const kw=$('searchInput').value.trim().toLowerCase();
-  let list = libCat==='我的' ? custom : (libCat==='全部'?DISHES.concat(custom):DISHES.filter(d=>d.c===libCat));
-  if(kw) list=list.filter(d=>d.n.toLowerCase().includes(kw)||d.t.some(t=>t.includes(kw))||d.c.includes(kw));
-  $('libGrid').innerHTML = list.length ? list.map((d,i)=>`
-    <div class="lib-item" data-idx="${libCat==='我的'?('c'+i):(DISHES.indexOf(d))}">
-      <span class="e">${d.e}</span><div><div class="n">${d.n}</div><div class="c">${d.c}</div></div>
-    </div>`).join('') : '<div class="recent-empty">没找到相关菜品</div>';
-  document.querySelectorAll('.lib-item').forEach(el=>el.onclick=()=>{
-    const v=el.dataset.idx;
-    const d = v[0]==='c' ? custom[+v.slice(1)] : DISHES[+v];
-    if(d){ settle(d); closeDrawer(); toast('已选中：'+d.n); }
-  });
+  var cats=['全部','我的'];
+  for(var i=0;i<DISHES.length;i++){ if(indexOfArr(cats,DISHES[i].c)<0) cats.push(DISHES[i].c); }
+  var tabsHtml='';
+  for(var j=0;j<cats.length;j++){ tabsHtml+='<div class="chip '+(cats[j]===libCat?'on':'')+'" data-cat="'+cats[j]+'">'+cats[j]+'</div>'; }
+  $('libTabs').innerHTML=tabsHtml;
+  bindLibTabs();
+
+  var kw=$('searchInput').value.replace(/^\s+|\s+$/g,'').toLowerCase();
+  var list=[];
+  if(libCat==='我的'){ list=custom; }
+  else if(libCat==='全部'){ list=DISHES.concat(custom); }
+  else { for(var a=0;a<DISHES.length;a++){ if(DISHES[a].c===libCat) list.push(DISHES[a]); } }
+  if(kw){
+    var f=[];
+    for(var b=0;b<list.length;b++){
+      var d=list[b];
+      var ok = d.n.toLowerCase().indexOf(kw)>=0 || d.c.indexOf(kw)>=0;
+      if(!ok){ for(var c=0;c<d.t.length;c++){ if(d.t[c].indexOf(kw)>=0){ok=true;break;} } }
+      if(ok) f.push(d);
+    }
+    list=f;
+  }
+  var gridHtml='';
+  for(var m=0;m<list.length;m++){
+    var dd=list[m];
+    var src = libCat==='我的' ? 'c'+indexOfArr(custom,dd) : String(indexOfArr(DISHES,dd));
+    gridHtml += '<div class="lib-item" data-idx="'+src+'"><span class="e">'+dd.e+'</span><div><div class="n">'+dd.n+'</div><div class="c">'+dd.c+'</div></div></div>';
+  }
+  if(!list.length) gridHtml='<div class="recent-empty">没找到相关菜品</div>';
+  $('libGrid').innerHTML=gridHtml;
+  var items=document.querySelectorAll('.lib-item');
+  for(var n=0;n<items.length;n++){
+    (function(el){
+      el.onclick=function(){
+        var v=el.getAttribute('data-idx');
+        var d;
+        if(v.charAt(0)==='c'){ d=custom[parseInt(v.slice(1),10)]; }
+        else { d=DISHES[parseInt(v,10)]; }
+        if(d){ settle(d); closeDrawer(); toast('已选中：'+d.n); }
+      };
+    })(items[n]);
+  }
+}
+function bindLibTabs(){
+  var els=document.querySelectorAll('[data-cat]');
+  for(var i=0;i<els.length;i++){
+    (function(el){
+      el.onclick=function(){ libCat=el.getAttribute('data-cat'); renderLib(); };
+    })(els[i]);
+  }
 }
 
 /* ============ 纸屑 ============ */
 function fireConfetti(){
-  const cv=$('confetti'), ctx=cv.getContext('2d');
-  cv.width=innerWidth; cv.height=innerHeight; cv.style.display='block';
-  const colors=['#FF5A2C','#FF8A3D','#FFC24B','#FF4B7D','#4BC5A0','#5A8DEE'];
-  const ps=[]; const cx=innerWidth/2, cy=innerHeight*0.4;
-  for(let i=0;i<110;i++){
-    const a=Math.random()*Math.PI*2, sp=4+Math.random()*9;
+  var cv=$('confetti'), ctx=cv.getContext('2d');
+  cv.width=window.innerWidth; cv.height=window.innerHeight; cv.style.display='block';
+  var colors=['#FF5A2C','#FF8A3D','#FFC24B','#FF4B7D','#4BC5A0','#5A8DEE'];
+  var ps=[]; var cx=window.innerWidth/2, cy=window.innerHeight*0.4;
+  for(var i=0;i<110;i++){
+    var a=Math.random()*Math.PI*2, sp=4+Math.random()*9;
     ps.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,g:.18+Math.random()*.1,
       w:5+Math.random()*7,h:4+Math.random()*6,rot:Math.random()*6,vr:(Math.random()-.5)*.3,
       c:colors[Math.floor(Math.random()*colors.length)],life:1});
   }
-  let f=0;
+  var f=0;
   (function loop(){
-    f++; ctx.clearRect(0,0,cv.width,cv.height); let alive=false;
-    ps.forEach(p=>{
+    f++; ctx.clearRect(0,0,cv.width,cv.height); var alive=false;
+    for(var i=0;i<ps.length;i++){
+      var p=ps[i];
       p.vx*=.99; p.vy+=p.g; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life-=.006;
-      if(p.life>0&&p.y<cv.height+40){alive=true;ctx.save();ctx.globalAlpha=Math.max(0,p.life);
-        ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();}
-    });
-    if(alive&&f<220) requestAnimationFrame(loop); else {ctx.clearRect(0,0,cv.width,cv.height);cv.style.display='none';}
+      if(p.life>0 && p.y<cv.height+40){ alive=true; ctx.save(); ctx.globalAlpha=Math.max(0,p.life);
+        ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); }
+    }
+    if(alive && f<220) requestAnimationFrame(loop);
+    else { ctx.clearRect(0,0,cv.width,cv.height); cv.style.display='none'; }
   })();
+}
+
+/* ============ 复制（兼容旧浏览器） ============ */
+function copyText(txt, okMsg){
+  var done=function(){ toast(okMsg); };
+  var fail=function(){ toast('复制失败，可手动记录：'+txt); };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done, fail); });
+      return;
+    }
+  }catch(e){}
+  fallbackCopy(txt, done, fail);
+}
+function fallbackCopy(txt, ok, fail){
+  try{
+    var ta=document.createElement('textarea');
+    ta.value=txt;
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok2=document.execCommand('copy');
+    document.body.removeChild(ta);
+    ok2?ok():fail();
+  }catch(e){ fail(); }
 }
 
 /* ============ 事件绑定 ============ */
 rollBtn.onclick=roll;
 swapBtn.onclick=roll;
 doneBtn.onclick=done;
-$('themeBtn').onclick=()=>{theme=theme==='dark'?'light':'dark';LS.set('eat_theme',theme);applyTheme()};
-$('libBtn').onclick=()=>{renderLib();openDrawer()};
+$('themeBtn').onclick=function(){theme=theme==='dark'?'light':'dark';LS.set('eat_theme',theme);applyTheme()};
+$('libBtn').onclick=function(){renderLib();openDrawer()};
 $('drawerClose').onclick=closeDrawer;
 $('overlay').onclick=closeDrawer;
 $('searchInput').oninput=renderLib;
-$('clearHistory').onclick=()=>{history=[];LS.set('eat_history',history);renderHistory();toast('已清空历史')};
-$('celeClose').onclick=()=>{$('celebrate').classList.remove('show');roll()};
-$('shareBtn').onclick=async()=>{
-  const txt=`今天吃什么？命运告诉我：${current.e} ${current.n} 🍚 —— 来自「今天吃什么」`;
-  try{await navigator.clipboard.writeText(txt);toast('已复制分享文案')}
-  catch(e){toast('复制失败，可手动记录：'+current.n)}
+$('clearHistory').onclick=function(){recentData=[];LS.set('eat_history',recentData);renderHistory();toast('已清空历史')};
+$('celeClose').onclick=function(){$('celebrate').className='celebrate';roll()};
+$('shareBtn').onclick=function(){
+  var txt='今天吃什么？命运告诉我：'+(current?current.e+' '+current.n:'一道好菜')+' 🍚 —— 来自「今天吃什么」';
+  copyText(txt, '已复制分享文案');
 };
-$('addBtn').onclick=()=>{
-  const n=$('newName').value.trim(); if(!n){toast('先输入菜名');return}
-  const e=$('newEmo').value.trim()||'🍽️';
-  custom.push({n,e,c:'我的',t:['自定义'],m:['早','午','下午茶','晚','夜']});
+$('addBtn').onclick=function(){
+  var n=$('newName').value.replace(/^\s+|\s+$/g,''); if(!n){toast('先输入菜名');return}
+  var e=$('newEmo').value.replace(/^\s+|\s+$/g,'')||'🍽️';
+  custom.push({n:n,e:e,c:'我的',t:['自定义'],m:['早','午','下午茶','晚','夜']});
   LS.set('eat_custom',custom); $('newName').value='';
   renderLib(); toast('已添加「'+n+'」，加入抽签池');
 };
-$('celebrate').onclick=e=>{if(e.target===$('celebrate'))$('celebrate').classList.remove('show')};
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!rolling&&e.target.tagName!=='INPUT'){e.preventDefault();roll()}});
+$('celebrate').onclick=function(e){if(e.target===$('celebrate'))$('celebrate').className='celebrate'};
+document.addEventListener('keydown',function(e){
+  if((e.code==='Space'||e.keyCode===32) && !rolling && e.target.tagName!=='INPUT'){e.preventDefault();roll()}
+});
 
 /* 初始化 */
 applyTheme(); renderChips(); renderHistory();
+
 </script>
 </body>
 </html>
