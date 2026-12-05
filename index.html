@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>今天吃什么 · 专治选择困难症</title>
+<style>
+  :root{
+    --bg:#FFF6EF; --bg2:#FFEADB;
+    --card:#FFFFFF; --card2:#FFF9F4;
+    --ink:#2E2018; --soft:#8C7567; --faint:#B9A597;
+    --primary:#FF5A2C; --primary2:#FF8A3D; --accent:#FFC24B;
+    --line:rgba(255,90,44,.14); --shadow:0 18px 50px -18px rgba(120,54,20,.35);
+    --chip:#FFF0E7;
+  }
+  [data-theme="dark"]{
+    --bg:#17100D; --bg2:#241812;
+    --card:#241A15; --card2:#2C201A;
+    --ink:#F7EDE4; --soft:#BCA89A; --faint:#8A7568;
+    --line:rgba(255,138,61,.18); --shadow:0 18px 50px -18px rgba(0,0,0,.7);
+    --chip:#33241D;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 500px at 12% -8%, rgba(255,194,75,.32), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(255,90,44,.20), transparent 55%),
+      linear-gradient(160deg,var(--bg),var(--bg2));
+    background-attachment:fixed;
+    color:var(--ink); min-height:100vh; overflow-x:hidden;
+    transition:background .4s,color .4s;
+  }
+  .float{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .float span{position:absolute;font-size:26px;opacity:.16;filter:blur(.3px);animation:drift linear infinite}
+  @keyframes drift{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(-28px) rotate(18deg)}100%{transform:translateY(0) rotate(0)}}
+
+  .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:26px 18px 60px}
+
+  header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:25px;
+    background:linear-gradient(135deg,var(--primary2),var(--primary));box-shadow:0 8px 20px -6px var(--primary);}
+  .brand h1{font-size:21px;margin:0;letter-spacing:.5px;font-weight:800}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--soft)}
+  .head-actions{margin-left:auto;display:flex;gap:8px}
+  .icon-btn{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--card);
+    color:var(--ink);font-size:18px;cursor:pointer;display:grid;place-items:center;transition:.2s;box-shadow:0 4px 12px rgba(0,0,0,.04)}
+  .icon-btn:hover{transform:translateY(-2px);border-color:var(--primary)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);overflow:hidden}
+  .card-top{height:5px;background:linear-gradient(90deg,var(--primary),var(--accent),var(--primary2))}
+
+  .filters{padding:18px 20px 6px}
+  .frow{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+  .flabel{flex:0 0 62px;font-size:12px;color:var(--soft);padding-top:7px;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{border:1px solid var(--line);background:var(--chip);color:var(--soft);border-radius:999px;
+    padding:6px 13px;font-size:13px;cursor:pointer;transition:.18s;user-select:none;white-space:nowrap}
+  .chip:hover{transform:translateY(-1px)}
+  .chip.on{background:linear-gradient(135deg,var(--primary2),var(--primary));color:#fff;border-color:transparent;
+    box-shadow:0 6px 14px -6px var(--primary)}
+
+  .stage{margin:4px 20px 0;border-radius:22px;padding:30px 20px 26px;text-align:center;position:relative;
+    background:radial-gradient(120% 90% at 50% 0%,rgba(255,194,75,.16),transparent 62%),var(--card2);
+    border:1px dashed var(--line);min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .stage.rolling .dish-emoji{animation:shake .16s infinite}
+  @keyframes shake{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.06)}}
+  .dish-emoji{font-size:88px;line-height:1;filter:drop-shadow(0 10px 10px rgba(120,54,20,.18));transition:transform .2s}
+  .dish-meta{margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:22px}
+  .tag{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--soft)}
+  .tag.hot{background:linear-gradient(135deg,var(--primary2),var(--primary));color:#fff}
+  .dish-name{font-size:30px;font-weight:800;margin-top:8px;min-height:40px;letter-spacing:1px}
+  .dish-sub{font-size:13px;color:var(--soft);margin-top:4px;min-height:18px}
+  .stage.pop .dish-emoji{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .placeholder{color:var(--faint);font-size:15px}
+
+  .actions{padding:20px 20px 8px;display:grid;gap:10px}
+  .btn{border:none;border-radius:16px;font-size:16px;font-weight:700;cursor:pointer;transition:.2s;padding:15px}
+  .btn-main{position:relative;overflow:hidden;color:#fff;background:linear-gradient(135deg,var(--primary2),var(--primary));
+    box-shadow:0 12px 26px -10px var(--primary);font-size:18px;letter-spacing:1px}
+  .btn-main::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);
+    animation:shine 3.2s infinite}
+  @keyframes shine{0%{left:-60%}25%{left:130%}100%{left:130%}}
+  .btn-main:hover{transform:translateY(-2px)}
+  .btn-main:active{transform:scale(.98)}
+  .btn-main:disabled{opacity:.6;cursor:default;transform:none}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn-ghost{background:var(--chip);color:var(--primary);border:1px solid var(--line)}
+  .btn-ghost:hover:not(:disabled){transform:translateY(-2px);border-color:var(--primary)}
+  .btn-ghost:disabled{opacity:.4;cursor:default}
+  .btn-sm{background:transparent;color:var(--soft);border:1px solid var(--line);border-radius:12px;
+    padding:9px 12px;font-size:12px;cursor:pointer;transition:.2s}
+  .btn-sm:hover{color:var(--primary);border-color:var(--primary)}
+
+  .recent{padding:8px 20px 20px}
+  .recent h3{font-size:12px;color:var(--soft);font-weight:600;margin:6px 0 10px;display:flex;align-items:center;gap:6px}
+  .recent-list{display:flex;gap:8px;flex-wrap:wrap;min-height:34px}
+  .recent-item{background:var(--chip);border-radius:11px;padding:6px 11px;font-size:12px;color:var(--ink);
+    display:flex;gap:5px;align-items:center;border:1px solid var(--line)}
+  .recent-item span{font-size:15px}
+  .recent-empty{font-size:12px;color:var(--faint)}
+
+  .foot{text-align:center;color:var(--faint);font-size:11px;margin-top:18px;line-height:1.8}
+  .foot b{color:var(--soft)}
+
+  /* 抽屉 */
+  .overlay{position:fixed;inset:0;background:rgba(30,18,12,.5);backdrop-filter:blur(3px);z-index:20;
+    opacity:0;pointer-events:none;transition:.25s}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;right:0;top:0;height:100%;width:min(420px,92vw);background:var(--card);z-index:21;
+    transform:translateX(100%);transition:.3s cubic-bezier(.4,0,.2,1);box-shadow:-20px 0 60px rgba(0,0,0,.25);
+    display:flex;flex-direction:column}
+  .drawer.show{transform:translateX(0)}
+  .drawer-head{padding:20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+  .drawer-head h2{margin:0;font-size:18px}
+  .drawer-head .x{margin-left:auto;background:none;border:none;font-size:24px;color:var(--soft);cursor:pointer}
+  .drawer-body{padding:16px 20px;overflow-y:auto;flex:1}
+  .search{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);
+    color:var(--ink);font-size:14px;margin-bottom:14px;outline:none}
+  .search:focus{border-color:var(--primary)}
+  .lib-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .lib-tabs .chip{padding:5px 11px;font-size:12px}
+  .lib-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lib-item{background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:10px 12px;
+    display:flex;gap:8px;align-items:center;cursor:pointer;transition:.18s}
+  .lib-item:hover{border-color:var(--primary);transform:translateY(-2px)}
+  .lib-item .e{font-size:24px}
+  .lib-item .n{font-size:13px;font-weight:600;line-height:1.3}
+  .lib-item .c{font-size:10px;color:var(--faint);margin-top:2px}
+  .add-row{display:flex;gap:8px;margin-bottom:14px}
+  .add-row input{flex:1;min-width:0;padding:10px 12px;border-radius:11px;border:1px solid var(--line);
+    background:var(--card2);color:var(--ink);font-size:13px;outline:none}
+  .add-row input:focus{border-color:var(--primary)}
+  .add-row input.emo{width:52px;flex:none;text-align:center;font-size:20px}
+  .add-btn{background:var(--primary);color:#fff;border:none;border-radius:11px;padding:0 16px;font-weight:700;cursor:pointer}
+  .tip{font-size:11px;color:var(--faint);line-height:1.7;margin:4px 0 16px}
+
+  /* 庆祝弹窗 */
+  .celebrate{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(30,18,12,.45);backdrop-filter:blur(4px)}
+  .celebrate.show{display:grid}
+  .cele-box{background:var(--card);border-radius:28px;padding:36px 30px;text-align:center;max-width:340px;width:86vw;
+    box-shadow:var(--shadow);animation:rise .4s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes rise{from{transform:translateY(30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+  .cele-emoji{font-size:76px;animation:pop .6s cubic-bezier(.2,1.5,.4,1)}
+  .cele-title{font-size:22px;font-weight:800;margin:10px 0 4px}
+  .cele-name{font-size:26px;color:var(--primary);font-weight:800;margin:2px 0 12px}
+  .cele-msg{font-size:13px;color:var(--soft);line-height:1.7;margin-bottom:20px}
+  .cele-actions{display:grid;gap:9px}
+
+  #confetti{position:fixed;inset:0;z-index:40;pointer-events:none;display:none}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);
+    color:var(--card);padding:11px 20px;border-radius:999px;font-size:13px;z-index:50;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:480px){
+    .wrap{padding:18px 12px 50px}
+    .dish-emoji{font-size:74px}
+    .dish-name{font-size:26px}
+    .flabel{flex-basis:100%;padding-top:0}
+    .filters{padding:16px 16px 4px}
+    .stage{margin:4px 14px 0;padding:26px 14px}
+    .actions{padding:18px 14px 8px}
+  }
+</style>
+</head>
+<body>
+<div class="float" id="float"></div>
+<div class="wrap">
+  <header>
+    <div class="logo">🍜</div>
+    <div class="brand">
+      <h1>今天吃什么</h1>
+      <p>专治选择困难症 · 一键替你做决定</p>
+    </div>
+    <div class="head-actions">
+      <button class="icon-btn" id="libBtn" title="餐品库">📖</button>
+      <button class="icon-btn" id="themeBtn" title="切换主题">🌙</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="card-top"></div>
+
+    <div class="filters">
+      <div class="frow">
+        <div class="flabel">用餐时段</div>
+        <div class="chips" id="mealChips"></div>
+      </div>
+      <div class="frow">
+        <div class="flabel">现在想吃</div>
+        <div class="chips" id="tasteChips"></div>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="dish-emoji" id="dishEmoji">🍚</div>
+      <div class="dish-meta" id="dishMeta"></div>
+      <div class="dish-name placeholder" id="dishName">准备好，开抽！</div>
+      <div class="dish-sub" id="dishSub">点下面这个大按钮，让命运替你决定</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-main" id="rollBtn">🎲 今天吃什么</button>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="swapBtn" disabled>🔄 换一个</button>
+        <button class="btn btn-ghost" id="doneBtn" disabled>✅ 就这个了</button>
+      </div>
+    </div>
+
+    <div class="recent">
+      <h3>🕘 最近决定 <button class="btn-sm" id="clearHistory" style="margin-left:auto;padding:3px 9px">清空</button></h3>
+      <div class="recent-list" id="recentList"><span class="recent-empty">还没有记录，抽一个试试吧～</span></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    数据仅保存在你的浏览器本地 · 不联网 · 不上传<br>
+    <b>140+ 道日常中餐爆款</b> · 抽到不满意就「换一个」 · 连续纠结会自动触发隐藏彩蛋 😏
+  </div>
+</div>
+
+<!-- 餐品库抽屉 -->
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2>📖 餐品库</h2>
+    <button class="x" id="drawerClose">×</button>
+  </div>
+  <div class="drawer-body">
+    <input class="search" id="searchInput" placeholder="🔍 搜索菜名，比如「面」「辣」" />
+    <div class="lib-tabs" id="libTabs"></div>
+    <div style="font-size:12px;color:var(--soft);font-weight:600;margin-bottom:8px">➕ 添加你自己的菜</div>
+    <div class="add-row">
+      <input class="emo" id="newEmo" value="🍽️" maxlength="4" />
+      <input id="newName" placeholder="菜名，如：楼下老王炒饭" />
+      <button class="add-btn" id="addBtn">添加</button>
+    </div>
+    <p class="tip">自定义菜品会自动加入抽签池，只存在本机。点任意菜品可立即抽中它。</p>
+    <div class="lib-grid" id="libGrid"></div>
+  </div>
+</div>
+
+<!-- 庆祝弹窗 -->
+<div class="celebrate" id="celebrate">
+  <div class="cele-box">
+    <div class="cele-emoji" id="celeEmoji">🎉</div>
+    <div class="cele-title">就决定是你了！</div>
+    <div class="cele-name" id="celeName">红烧肉</div>
+    <div class="cele-msg" id="celeMsg">别再纠结啦，开心去吃吧～</div>
+    <div class="cele-actions">
+      <button class="btn btn-main" id="shareBtn">📋 复制分享给朋友</button>
+      <button class="btn btn-ghost" id="celeClose">再抽一次</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 餐品数据：[名称, emoji, 分类, 标签, 时段] ============ */
+const RAW = [
+["红烧肉","🥘","家常热菜","肉,重口","午,晚"],["糖醋排骨","🍖","家常热菜","肉","午,晚"],["可乐鸡翅","🍗","家常热菜","肉","午,晚"],
+["鱼香肉丝","🥢","家常热菜","肉,重口","午,晚"],["宫保鸡丁","🍗","家常热菜","肉,辣","午,晚"],["麻婆豆腐","🌶️","家常热菜","辣,重口","午,晚"],
+["番茄炒蛋","🍅","家常热菜","素,清淡","早,午,晚"],["酸辣土豆丝","🥔","家常热菜","素,辣","午,晚"],["青椒肉丝","🫑","家常热菜","肉","午,晚"],
+["木须肉","🍳","家常热菜","肉,清淡","午,晚"],["水煮肉片","🌶️","家常热菜","肉,辣,重口","午,晚"],["回锅肉","🥓","家常热菜","肉,重口","午,晚"],
+["蒜蓉西兰花","🥦","家常热菜","素,清淡","午,晚"],["地三鲜","🍆","家常热菜","素","午,晚"],["清蒸鲈鱼","🐟","家常热菜","肉,清淡","午,晚"],
+["京酱肉丝","🥢","家常热菜","肉","午,晚"],["干煸豆角","🫛","家常热菜","素","午,晚"],["香菇青菜","🍄","家常热菜","素,清淡","午,晚"],
+["东坡肉","🥘","家常热菜","肉,重口","午,晚"],["狮子头","🍡","家常热菜","肉","午,晚"],["油焖大虾","🦐","家常热菜","肉","午,晚"],
+["土豆炖牛肉","🥔","家常热菜","肉","午,晚"],["番茄牛腩","🍅","家常热菜","肉","午,晚"],["啤酒鸭","🦆","家常热菜","肉,重口","午,晚"],
+["香煎鸡胸","🍗","家常热菜","肉,清淡,减脂","午,晚"],["韭菜炒蛋","🥚","家常热菜","素","早,午,晚"],["黄瓜炒蛋","🥚","家常热菜","素,清淡","午,晚"],
+["醋溜白菜","🥬","家常热菜","素,清淡","午,晚"],["手撕包菜","🥬","家常热菜","素","午,晚"],["椒盐虾","🦐","家常热菜","肉","午,晚"],
+["红烧排骨","🍖","家常热菜","肉","午,晚"],["咖喱鸡","🍛","家常热菜","肉","午,晚"],["干锅花菜","🥦","家常热菜","素,辣","午,晚"],
+["扬州炒饭","🍚","米饭主食","碳水","午,晚"],["蛋炒饭","🍚","米饭主食","碳水","午,晚"],["黄焖鸡米饭","🍚","米饭主食","肉,碳水","午,晚"],
+["土豆牛肉盖饭","🍛","米饭主食","肉,碳水","午,晚"],["咖喱鸡排饭","🍛","米饭主食","肉,碳水","午,晚"],["卤肉饭","🍚","米饭主食","肉,碳水","午,晚"],
+["酸菜鱼","🐟","米饭主食","肉,辣,重口","午,晚"],["水煮鱼","🐟","米饭主食","肉,辣","午,晚"],["煲仔饭","🍲","米饭主食","肉,碳水","午,晚"],
+["石锅拌饭","🍚","米饭主食","碳水","午,晚"],["杂粮饭","🍚","米饭主食","碳水,清淡,减脂","午,晚"],["白米饭","🍚","米饭主食","碳水","午,晚"],
+["兰州牛肉面","🍜","面食粉面","碳水","早,午,晚"],["重庆小面","🍜","面食粉面","碳水,辣","午,晚"],["炸酱面","🍜","面食粉面","碳水","午,晚"],
+["担担面","🍜","面食粉面","碳水,辣","午,晚"],["葱油拌面","🍜","面食粉面","碳水","午,晚"],["番茄鸡蛋面","🍅","面食粉面","碳水,清淡","早,午,晚"],
+["阳春面","🍜","面食粉面","碳水,清淡","午,晚"],["刀削面","🍜","面食粉面","碳水","午,晚"],["油泼面","🍜","面食粉面","碳水,辣","午,晚"],
+["螺蛳粉","🍜","面食粉面","碳水,重口","午,晚,夜"],["桂林米粉","🍜","面食粉面","碳水","午,晚"],["酸辣粉","🍜","面食粉面","碳水,辣","午,晚,夜"],
+["热干面","🍜","面食粉面","碳水","早,午"],["过桥米线","🍜","面食粉面","碳水","午,晚"],["羊肉泡馍","🍲","面食粉面","肉,碳水","午,晚"],
+["炒面","🍜","面食粉面","碳水","午,晚"],["打卤面","🍜","面食粉面","碳水","午,晚"],["臊子面","🍜","面食粉面","碳水","午,晚"],
+["番茄蛋汤","🍅","汤羹","汤,清淡","午,晚"],["紫菜蛋花汤","🥣","汤羹","汤,清淡","午,晚"],["冬瓜排骨汤","🥣","汤羹","汤","午,晚"],
+["玉米排骨汤","🌽","汤羹","汤","午,晚"],["萝卜牛腩汤","🥣","汤羹","汤","午,晚"],["酸辣汤","🌶️","汤羹","汤,辣","午,晚"],
+["鲫鱼豆腐汤","🐟","汤羹","汤,清淡","午,晚"],["菌菇鸡汤","🍄","汤羹","汤","午,晚"],["海带豆腐汤","🥣","汤羹","汤,清淡","午,晚"],
+["小笼包","🥟","包子点心","碳水","早,午"],["灌汤包","🥟","包子点心","碳水","早,午"],["猪肉白菜饺子","🥟","包子点心","碳水","早,午,晚"],
+["韭菜鸡蛋饺子","🥟","包子点心","碳水,素","早,午,晚"],["锅贴","🥟","包子点心","碳水","早,午"],["烧麦","🥟","包子点心","碳水","早,午"],
+["叉烧包","🥟","包子点心","碳水","早,午"],["奶黄包","🥟","包子点心","碳水,甜","早"],["馄饨","🥟","包子点心","碳水,汤","早,午,晚"],
+["煎饼果子","🥞","早餐","碳水","早"],["鸡蛋灌饼","🥞","早餐","碳水","早"],["手抓饼","🫓","早餐","碳水","早"],
+["豆浆油条","🥛","早餐","碳水","早"],["茶叶蛋","🥚","早餐","清淡","早"],["燕麦牛奶","🥣","早餐","清淡,减脂","早"],
+["三明治","🥪","早餐","碳水","早"],["饭团","🍙","早餐","碳水","早"],["豆腐脑","🥣","早餐","清淡","早"],
+["胡辣汤","🥣","早餐","辣","早"],["肠粉","🥟","早餐","碳水","早"],["南瓜粥","🎃","早餐","碳水,清淡","早"],
+["小米粥","🥣","早餐","碳水,清淡","早"],["皮蛋瘦肉粥","🥣","早餐","碳水","早"],["生煎","🥟","早餐","碳水","早"],
+["烤冷面","🍢","街头小吃","碳水,夜","夜"],["炸鸡","🍗","街头小吃","肉,重口","夜"],["炸串","🍢","街头小吃","肉,夜","夜"],
+["麻辣烫","🌶️","街头小吃","辣,重口","午,晚,夜"],["关东煮","🍢","街头小吃","清淡","夜"],["烤红薯","🍠","街头小吃","碳水,甜","下午茶,夜"],
+["糖炒栗子","🌰","街头小吃","甜","下午茶,夜"],["臭豆腐","🧊","街头小吃","素,重口","夜"],["章鱼小丸子","🍡","街头小吃","碳水","下午茶,夜"],
+["烤面筋","🍢","街头小吃","素,辣","夜"],["肉夹馍","🥙","街头小吃","肉,碳水","午,晚,夜"],["烤肠","🌭","街头小吃","肉","夜"],
+["鸡蛋仔","🧇","街头小吃","甜","下午茶"],["钵钵鸡","🍢","街头小吃","辣","夜"],
+["重庆火锅","🔥","火锅烧烤","辣,重口","晚,夜"],["潮汕牛肉火锅","🔥","火锅烧烤","肉","晚"],["羊肉火锅","🔥","火锅烧烤","肉","晚"],
+["麻辣香锅","🌶️","火锅烧烤","辣,重口","晚,夜"],["烤肉","🥓","火锅烧烤","肉,重口","晚"],["烤鱼","🐟","火锅烧烤","肉,辣","晚"],
+["小龙虾","🦞","火锅烧烤","肉,辣,重口","夜"],["烧烤","🍢","火锅烧烤","肉,重口","夜"],["部队锅","🍲","火锅烧烤","辣","晚"],
+["串串香","🍢","火锅烧烤","辣,重口","夜"],
+["汉堡","🍔","快餐简餐","碳水,肉","午,晚"],["炸鸡套餐","🍗","快餐简餐","肉,碳水","午,晚"],["披萨","🍕","快餐简餐","碳水,肉","午,晚"],
+["意面","🍝","快餐简餐","碳水","午,晚"],["便当","🍱","快餐简餐","碳水","午,晚"],["沙县拌面","🍜","快餐简餐","碳水","早,午,晚"],
+["麻辣拌","🌶️","快餐简餐","辣,重口","午,晚"],["寿司","🍣","快餐简餐","清淡","午,晚"],
+["奶茶","🧋","甜品饮品","甜","下午茶"],["珍珠奶茶","🧋","甜品饮品","甜","下午茶"],["芝士奶盖","🧋","甜品饮品","甜","下午茶"],
+["杨枝甘露","🥭","甜品饮品","甜","下午茶"],["冰淇淋","🍦","甜品饮品","甜","下午茶,夜"],["蛋糕","🍰","甜品饮品","甜","下午茶"],
+["提拉米苏","🍰","甜品饮品","甜","下午茶"],["双皮奶","🍮","甜品饮品","甜","下午茶"],["红豆沙","🍮","甜品饮品","甜","下午茶"],
+["绿豆汤","🍮","甜品饮品","甜,清淡","下午茶"],["水果捞","🍉","甜品饮品","甜,清淡","下午茶"],["银耳莲子汤","🍮","甜品饮品","甜,清淡","下午茶,晚"]
+];
+
+const DISHES = RAW.map(r=>({n:r[0],e:r[1],c:r[2],t:r[3].split(','),m:r[4].split(',')}));
+
+/* ============ 状态与存储 ============ */
+const LS = {
+  get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let custom = LS.get('eat_custom',[]);        // 自定义菜
+let history = LS.get('eat_history',[]);      // 最近决定 [{n,e,t}]
+let theme = LS.get('eat_theme','light');
+let selectedMeal = autoMeal();
+let selectedTastes = new Set();
+let current = null;      // 当前定格菜品
+let pool = [];           // 当前抽签池
+let rolling = false;
+let angryCount = 0;
+
+function autoMeal(){
+  const h = new Date().getHours();
+  if(h>=5&&h<10) return '早';
+  if(h>=10&&h<14) return '午';
+  if(h>=14&&h<17) return '下午茶';
+  if(h>=17&&h<21) return '晚';
+  return '夜';
+}
+const MEALS = ['全部','早','午','下午茶','晚','夜'];
+const TASTES = [['🌶️','辣'],['🥬','素'],['🍖','肉'],['🍚','碳水'],['🥣','汤'],['🍰','甜'],['✨','清淡']];
+
+/* ============ DOM ============ */
+const $ = id=>document.getElementById(id);
+const dishEmoji=$('dishEmoji'), dishName=$('dishName'), dishMeta=$('dishMeta'), dishSub=$('dishSub'),
+      stage=$('stage'), rollBtn=$('rollBtn'), swapBtn=$('swapBtn'), doneBtn=$('doneBtn');
+
+/* 背景漂浮 emoji */
+(function(){
+  const emos=['🍜','🍚','🥟','🍗','🌶️','🍰','🧋','🍢','🥘','🍕'];
+  const box=$('float');
+  for(let i=0;i<16;i++){
+    const s=document.createElement('span');
+    s.textContent=emos[i%emos.length];
+    s.style.left=Math.random()*100+'%';
+    s.style.top=Math.random()*100+'%';
+    s.style.animationDuration=(7+Math.random()*8)+'s';
+    s.style.animationDelay=(-Math.random()*8)+'s';
+    s.style.fontSize=(18+Math.random()*20)+'px';
+    box.appendChild(s);
+  }
+})();
+
+/* 渲染筛选 chips */
+function renderChips(){
+  $('mealChips').innerHTML = MEALS.map(m=>`<div class="chip ${m===selectedMeal?'on':''}" data-meal="${m}">${m==='全部'?'🌈 全部':m}</div>`).join('');
+  $('tasteChips').innerHTML = TASTES.map(([e,t])=>`<div class="chip ${selectedTastes.has(t)?'on':''}" data-taste="${t}">${e} ${t}</div>`).join('');
+  document.querySelectorAll('[data-meal]').forEach(el=>el.onclick=()=>{selectedMeal=el.dataset.meal;renderChips()});
+  document.querySelectorAll('[data-taste]').forEach(el=>el.onclick=()=>{
+    const t=el.dataset.taste; selectedTastes.has(t)?selectedTastes.delete(t):selectedTastes.add(t); renderChips();
+  });
+}
+
+/* 构建抽签池 + 过滤 */
+function buildPool(){
+  let all = DISHES.concat(custom);
+  const recentNames = new Set(history.map(h=>h.n));
+  let p = all.filter(d=>{
+    const mealOk = selectedMeal==='全部' || d.m.includes(selectedMeal);
+    const tasteOk = selectedTastes.size===0 || [...selectedTastes].some(t=>d.t.includes(t));
+    return mealOk && tasteOk;
+  });
+  // 避开最近，但至少保留 4 道
+  const fresh = p.filter(d=>!recentNames.has(d.n));
+  if(fresh.length>=4) p=fresh;
+  // 放宽：先去口味
+  if(p.length===0) p = all.filter(d=>selectedMeal==='全部'||d.m.includes(selectedMeal));
+  if(p.length===0) p = all;
+  return p;
+}
+
+/* 抽签（老虎机） */
+function roll(){
+  if(rolling) return;
+  rolling=true;
+  angryCount++;
+  if(angryCount>0 && angryCount%5===0) toast('😤 纠结 5 次了！听天由命吧——命运模式已锁定一题');
+  pool=buildPool();
+  const target = pool[Math.floor(Math.random()*pool.length)];
+  rollBtn.disabled=true; rollBtn.textContent='🎲 正在命运抉择…';
+  swapBtn.disabled=true; doneBtn.disabled=true;
+  stage.classList.add('rolling'); stage.classList.remove('pop');
+  dishName.classList.remove('placeholder');
+
+  const frames=20; let i=0;
+  function step(){
+    const d = pool[Math.floor(Math.random()*pool.length)];
+    dishEmoji.textContent=d.e; dishName.textContent=d.n;
+    dishMeta.innerHTML=`<span class="tag">${d.c}</span>`;
+    dishSub.textContent='正在抽签…';
+    i++;
+    if(i<frames){
+      const delay = 45 + Math.pow(i/frames,2.6)*360;
+      setTimeout(step,delay);
+    }else{
+      settle(target);
+    }
+  }
+  step();
+}
+
+function settle(d){
+  current=d;
+  stage.classList.remove('rolling');
+  dishEmoji.textContent=d.e; dishName.textContent=d.n;
+  dishMeta.innerHTML = `<span class="tag hot">${d.c}</span>` + d.t.map(t=>`<span class="tag">${t}</span>`).join('');
+  const subs=['就吃这个，别再纠结啦！','命中注定，开心去吃～','命运已替你决定 🍽️','听天由命，冲！','就它了，好吃不怕晚'];
+  dishSub.textContent = subs[Math.floor(Math.random()*subs.length)];
+  void stage.offsetWidth; stage.classList.add('pop');
+  rollBtn.disabled=false; rollBtn.textContent='🎲 今天吃什么';
+  swapBtn.disabled=false; doneBtn.disabled=false;
+  rolling=false;
+}
+
+/* 就这个了 → 庆祝 */
+const PRAISE=['别再纠结啦，开心去吃吧～','好眼光！这道绝对不踩雷','决定了就别反悔，冲！','吃的快乐，从这一口开始','今天也要好好吃饭呀'];
+function done(){
+  if(!current) return;
+  history.unshift({n:current.n,e:current.e,t:Date.now()});
+  history=history.slice(0,12);
+  LS.set('eat_history',history);
+  renderHistory();
+  $('celeEmoji').textContent=current.e;
+  $('celeName').textContent=current.n;
+  $('celeMsg').textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)];
+  $('celebrate').classList.add('show');
+  fireConfetti();
+  angryCount=0;
+}
+
+/* 历史 */
+function renderHistory(){
+  const box=$('recentList');
+  if(!history.length){box.innerHTML='<span class="recent-empty">还没有记录，抽一个试试吧～</span>';return}
+  box.innerHTML=history.slice(0,8).map(h=>`<div class="recent-item"><span>${h.e}</span>${h.n}</div>`).join('');
+}
+
+/* 主题 */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme',theme);
+  $('themeBtn').textContent = theme==='dark'?'☀️':'🌙';
+}
+
+/* Toast */
+let toastTimer;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ============ 餐品库抽屉 ============ */
+let libCat='全部';
+function openDrawer(){ $('overlay').classList.add('show'); $('drawer').classList.add('show'); }
+function closeDrawer(){ $('overlay').classList.remove('show'); $('drawer').classList.remove('show'); }
+function renderLib(){
+  const cats=['全部','我的'].concat([...new Set(DISHES.map(d=>d.c))]);
+  $('libTabs').innerHTML=cats.map(c=>`<div class="chip ${c===libCat?'on':''}" data-cat="${c}">${c}</div>`).join('');
+  document.querySelectorAll('[data-cat]').forEach(el=>el.onclick=()=>{libCat=el.dataset.cat;renderLib()});
+  const kw=$('searchInput').value.trim().toLowerCase();
+  let list = libCat==='我的' ? custom : (libCat==='全部'?DISHES.concat(custom):DISHES.filter(d=>d.c===libCat));
+  if(kw) list=list.filter(d=>d.n.toLowerCase().includes(kw)||d.t.some(t=>t.includes(kw))||d.c.includes(kw));
+  $('libGrid').innerHTML = list.length ? list.map((d,i)=>`
+    <div class="lib-item" data-idx="${libCat==='我的'?('c'+i):(DISHES.indexOf(d))}">
+      <span class="e">${d.e}</span><div><div class="n">${d.n}</div><div class="c">${d.c}</div></div>
+    </div>`).join('') : '<div class="recent-empty">没找到相关菜品</div>';
+  document.querySelectorAll('.lib-item').forEach(el=>el.onclick=()=>{
+    const v=el.dataset.idx;
+    const d = v[0]==='c' ? custom[+v.slice(1)] : DISHES[+v];
+    if(d){ settle(d); closeDrawer(); toast('已选中：'+d.n); }
+  });
+}
+
+/* ============ 纸屑 ============ */
+function fireConfetti(){
+  const cv=$('confetti'), ctx=cv.getContext('2d');
+  cv.width=innerWidth; cv.height=innerHeight; cv.style.display='block';
+  const colors=['#FF5A2C','#FF8A3D','#FFC24B','#FF4B7D','#4BC5A0','#5A8DEE'];
+  const ps=[]; const cx=innerWidth/2, cy=innerHeight*0.4;
+  for(let i=0;i<110;i++){
+    const a=Math.random()*Math.PI*2, sp=4+Math.random()*9;
+    ps.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,g:.18+Math.random()*.1,
+      w:5+Math.random()*7,h:4+Math.random()*6,rot:Math.random()*6,vr:(Math.random()-.5)*.3,
+      c:colors[Math.floor(Math.random()*colors.length)],life:1});
+  }
+  let f=0;
+  (function loop(){
+    f++; ctx.clearRect(0,0,cv.width,cv.height); let alive=false;
+    ps.forEach(p=>{
+      p.vx*=.99; p.vy+=p.g; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life-=.006;
+      if(p.life>0&&p.y<cv.height+40){alive=true;ctx.save();ctx.globalAlpha=Math.max(0,p.life);
+        ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();}
+    });
+    if(alive&&f<220) requestAnimationFrame(loop); else {ctx.clearRect(0,0,cv.width,cv.height);cv.style.display='none';}
+  })();
+}
+
+/* ============ 事件绑定 ============ */
+rollBtn.onclick=roll;
+swapBtn.onclick=roll;
+doneBtn.onclick=done;
+$('themeBtn').onclick=()=>{theme=theme==='dark'?'light':'dark';LS.set('eat_theme',theme);applyTheme()};
+$('libBtn').onclick=()=>{renderLib();openDrawer()};
+$('drawerClose').onclick=closeDrawer;
+$('overlay').onclick=closeDrawer;
+$('searchInput').oninput=renderLib;
+$('clearHistory').onclick=()=>{history=[];LS.set('eat_history',history);renderHistory();toast('已清空历史')};
+$('celeClose').onclick=()=>{$('celebrate').classList.remove('show');roll()};
+$('shareBtn').onclick=async()=>{
+  const txt=`今天吃什么？命运告诉我：${current.e} ${current.n} 🍚 —— 来自「今天吃什么」`;
+  try{await navigator.clipboard.writeText(txt);toast('已复制分享文案')}
+  catch(e){toast('复制失败，可手动记录：'+current.n)}
+};
+$('addBtn').onclick=()=>{
+  const n=$('newName').value.trim(); if(!n){toast('先输入菜名');return}
+  const e=$('newEmo').value.trim()||'🍽️';
+  custom.push({n,e,c:'我的',t:['自定义'],m:['早','午','下午茶','晚','夜']});
+  LS.set('eat_custom',custom); $('newName').value='';
+  renderLib(); toast('已添加「'+n+'」，加入抽签池');
+};
+$('celebrate').onclick=e=>{if(e.target===$('celebrate'))$('celebrate').classList.remove('show')};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!rolling&&e.target.tagName!=='INPUT'){e.preventDefault();roll()}});
+
+/* 初始化 */
+applyTheme(); renderChips(); renderHistory();
+</script>
+</body>
+</html>
